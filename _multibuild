@@ -1,4 +1,5 @@
 <multibuild>
-        <!-- Only the qcow2 image for x86_64 KVM guests. The official recipe's other flavors are not built here. -->
-        <flavor>Base-qcow</flavor>
+        <!-- The two slim x86_64 qcow2 flavors of this recipe. -->
+        <flavor>node-qcow</flavor>
+        <flavor>edge-qcow</flavor>
 </multibuild>
