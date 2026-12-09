@@ -5,6 +5,10 @@ ucode-*
 patterns-base-hardware
 fcoe-utils
 hwinfo
+# Guest tools of other hypervisors (zypper adds them when the build machine runs on one)
+hyper-v
+open-vm-tools
+virtualbox-guest-*
 # Kernels other than kernel-default: kernel-default-base lacks iscsi_tcp, ipip and sch_htb; kvmsmall is for development
 kernel-default-base
 kernel-kvmsmall
