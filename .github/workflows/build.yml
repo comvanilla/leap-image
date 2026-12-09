@@ -7,6 +7,7 @@ on:
     branches: [main]
   schedule:
     - cron: "7 * * * *"
+  pull_request:
   workflow_dispatch:
 concurrency:
   group: build-${{ github.ref }}
