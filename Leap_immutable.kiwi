@@ -175,11 +175,13 @@
         <package name="mokutil"/>
     </packages>
 
-    <!-- zypper adds CPU microcode when the build machine's CPU matches (modalias supplements); in a virtual machine
-         the hypervisor loads microcode, so it never enters the image -->
+    <!-- zypper adds packages that match the build machine's hardware (modalias supplements): CPU microcode, and
+         hyper-v tools on GitHub's Azure runners. The build machine must not decide what the image holds; in a
+         virtual machine the hypervisor loads microcode, and these images run on KVM -->
     <packages type="image">
         <ignore name="ucode-intel"/>
         <ignore name="ucode-amd"/>
+        <ignore name="hyper-v"/>
     </packages>
 
     <packages type="image" profiles="edge">
