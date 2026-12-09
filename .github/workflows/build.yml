@@ -9,6 +9,11 @@ on:
     - cron: "7 * * * *"
   pull_request:
   workflow_dispatch:
+    inputs:
+      scheduled:
+        description: Behave like the hourly check (build only if something changed)
+        type: boolean
+        default: false
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: false
@@ -30,11 +35,35 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check whether anything changed since the last release
-        id: check
+      # The repository index changes almost daily, a release only when a package of an image changes: the last
+      # state that was built (index + image files) is remembered in the cache, so an hourly check builds once per
+      # change, not every hour until the next release.
+      - name: Current state (repository index and image files)
+        id: state
         run: |
           set -euo pipefail
           repomd="$(curl -fsSL "$LEAP_REPO/repodata/repomd.xml" | sha256sum | cut -d' ' -f1)"
+          files="$(cat Leap_immutable.kiwi config.sh disk.sh profiles | sha256sum | cut -d' ' -f1)"
+          echo "repomd=$repomd" >> "$GITHUB_OUTPUT"
+          echo "key=built-$repomd-$files" >> "$GITHUB_OUTPUT"
+
+      - name: Was this state already built?
+        id: seen
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/built-state
+          key: ${{ steps.state.outputs.key }}
+          lookup-only: true
+
+      - name: Check whether anything changed since the last release
+        id: check
+        env:
+          REPOMD: ${{ steps.state.outputs.repomd }}
+          SEEN: ${{ steps.seen.outputs.cache-hit }}
+          SCHEDULED: ${{ github.event_name == 'schedule' || inputs.scheduled == true }}
+        run: |
+          set -euo pipefail
+          repomd="$REPOMD"
           profiles="$(paste -sd, profiles)"
           echo "repomd=$repomd" >> "$GITHUB_OUTPUT"
           echo "profiles=$profiles" >> "$GITHUB_OUTPUT"
@@ -54,7 +83,10 @@ jobs:
             recipe_same=true
           fi
           echo "recipe_same=$recipe_same" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && same repomd_sha256 "$repomd" \
+          if [ "$SCHEDULED" = true ] && [ "$SEEN" = true ]; then
+            echo "This repository index and recipe were already built: no build."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          elif [ "$SCHEDULED" = true ] && same repomd_sha256 "$repomd" \
              && [ "$recipe_same" = true ] && same profiles "$profiles"; then
             echo "Nothing changed since $last: no build."
             echo "build=false" >> "$GITHUB_OUTPUT"
@@ -113,7 +145,7 @@ jobs:
           [ "${{ steps.check.outputs.recipe_same }}" = true ] || changed=true
           grep -qx "profiles=${{ steps.check.outputs.profiles }}" "$info" 2>/dev/null || changed=true
           {
-            echo "repomd_sha256=${{ steps.check.outputs.repomd }}"
+            echo "repomd_sha256=${{ steps.state.outputs.repomd }}"
             echo "recipe_commit=$GITHUB_SHA"
             echo "profiles=${{ steps.check.outputs.profiles }}"
             echo "built=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -171,7 +203,18 @@ jobs:
           set -euo pipefail
           tag="${{ steps.compare.outputs.tag }}"
           gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" \
-            --notes "Built from $GITHUB_SHA. Leap 16.1 repository index sha256 ${{ steps.check.outputs.repomd }}." \
+            --notes "Built from $GITHUB_SHA. Leap 16.1 repository index sha256 ${{ steps.state.outputs.repomd }}." \
             "$RUNNER_TEMP"/release/*
           gh release list --limit 200 --exclude-drafts --json tagName -q '.[].tagName' | tail -n +21 |
             while read -r old; do gh release delete "$old" --yes --cleanup-tag; done
+
+      - name: Remember that this state was built
+        if: steps.check.outputs.build == 'true' && github.ref == 'refs/heads/main'
+        run: mkdir -p "$RUNNER_TEMP/built-state" && echo "${{ steps.state.outputs.key }}" > "$RUNNER_TEMP/built-state/key"
+
+      - name: Save the built state
+        if: steps.check.outputs.build == 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/built-state
+          key: ${{ steps.state.outputs.key }}
