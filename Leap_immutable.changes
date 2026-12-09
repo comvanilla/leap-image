@@ -1,0 +1,25 @@
+-------------------------------------------------------------------
+Wed Sep 30 15:34:37 UTC 2026 - JS <obs.coke518@passinbox.com>
+
+- Change branding packages and {bootsplash,bootloader}-theme to
+  openSUSE.
+
+-------------------------------------------------------------------
+Thu Aug 27 12:46:14 UTC 2026 - Lubos Kocman <lubos.kocman@suse.com>
+
+- Use systemd-default-settings-branding-openSUSE
+
+-------------------------------------------------------------------
+Thu Aug 27 12:30:51 UTC 2026 - Lubos Kocman <lubos.kocman@suse.com>
+
+- Use Leap_immutable-release  
+
+-------------------------------------------------------------------
+Wed Jul 15 13:19:08 UTC 2026 - Lubos Kocman <lubos.kocman@suse.com>
+
+- SLES_immutable-release -> Leap_release
+
+-------------------------------------------------------------------
+Wed Jul 15 12:14:54 UTC 2026 - Lubos Kocman <lubos.kocman@suse.com>
+
+- Initial import from Leap Immutable (fd62e2e1ce)

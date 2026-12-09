@@ -1,0 +1,5 @@
+*.obscpio
+*.osc
+_build.*
+_service:*
+.pbuild
