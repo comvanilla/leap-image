@@ -1,0 +1,34 @@
+# Daily: has the official recipe (UPSTREAM) moved? Then open, or comment on, one issue to port the change by pull
+# request. Nothing is changed here automatically.
+name: upstream
+on:
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+env:
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare UPSTREAM with the official branch
+        run: |
+          set -euo pipefail
+          read -r url branch pinned < UPSTREAM
+          now="$(git ls-remote "$url" "refs/heads/$branch" | cut -f1)"
+          [ -n "$now" ] || { echo "could not read $url $branch"; exit 1; }
+          if [ "$now" = "$pinned" ]; then echo "official recipe unchanged ($pinned)"; exit 0; fi
+          title="Official recipe changed: $branch"
+          body="The official recipe $url branch $branch moved from \`$pinned\` to \`$now\`. Review the change and port what applies by pull request, then update UPSTREAM."
+          issue="$(gh issue list --state open --search "in:title \"$title\"" --json number -q '.[0].number // empty')"
+          if [ -n "$issue" ]; then
+            gh issue view "$issue" --json body,comments -q '.body, .comments[].body' | grep -q "$now" ||
+              gh issue comment "$issue" --body "Now at \`$now\`."
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
