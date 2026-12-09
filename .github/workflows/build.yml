@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           sudo mkdir -p /mnt/kiwi && sudo chmod 777 /mnt/kiwi
           sudo docker run --rm --privileged -v /dev:/dev -v "$PWD":/recipe:ro -v /mnt/kiwi:/work \
-            -e LEAP_REPO registry.opensuse.org/opensuse/leap:16.1 bash -euo pipefail -c '
+            -e LEAP_REPO="$LEAP_REPO" registry.opensuse.org/opensuse/leap:16.1 bash -euo pipefail -c '
               zypper -n --gpg-auto-import-keys ref
               zypper -n in --no-recommends python3-kiwi kiwi-systemdeps-disk-images kiwi-systemdeps-core
               kiwi-ng --version
