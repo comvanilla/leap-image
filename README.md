@@ -30,10 +30,11 @@ no failed systemd unit, transactional-update present.
 
 ## How the image is built and published
 
-GitHub Actions checks every hour whether the Leap 16.1 repository index or this recipe changed. When one did, it
+GitHub Actions checks every hour whether the Leap 16.1 repository index or this recipe (`Leap_immutable.kiwi`,
+`config.sh`, `disk.sh`, `profiles`) changed. When one did, it
 builds every flavor in `profiles` with KIWI, in a privileged `registry.opensuse.org/opensuse/leap:16.1` container,
-and compares the packages (name, version, release, architecture) with the last release. A new release is published
-only when a package or the recipe changed. Each release holds, per flavor, the `.qcow2` and its `.packages`, plus
+and compares the packages (name, version, release, architecture) with the last release. A new release is
+published only when a package or the recipe changed. Each release holds, per flavor, the `.qcow2` and its `.packages`, plus
 `build-info` (repository index checksum, recipe commit, flavors) and `SHA256SUMS`. The `.qcow2` files and
 `SHA256SUMS` carry a GitHub build provenance attestation:
 
