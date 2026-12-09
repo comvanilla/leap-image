@@ -1,0 +1,4 @@
+# Packages that must never be in the node flavor, on top of denied.packages: RKE2 brings its own containerd.
+podman
+netavark
+aardvark-dns

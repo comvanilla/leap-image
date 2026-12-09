@@ -1,0 +1,25 @@
+# Packages that must never be in an image of this recipe (shell glob patterns, one per line).
+# Physical hardware: firmware, microcode, hardware tools
+kernel-firmware-*
+ucode-*
+patterns-base-hardware
+fcoe-utils
+hwinfo
+# Kernels other than kernel-default: kernel-default-base lacks iscsi_tcp, ipip and sch_htb; kvmsmall is for development
+kernel-default-base
+kernel-kvmsmall
+# Modem, Wi-Fi, Bluetooth
+ModemManager
+NetworkManager-bluetooth
+NetworkManager-wwan
+wpa_supplicant
+bluez
+# Registration, first-boot tools other than cloud-init
+suseconnect-ng
+ignition
+combustion
+jeos-firstboot
+# Firewall: the hosts filter traffic elsewhere
+firewalld
+# Container tools that are not the runtime
+distrobox
