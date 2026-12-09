@@ -27,6 +27,8 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Check whether anything changed since the last release
         id: check
@@ -44,8 +46,16 @@ jobs:
           fi
           info="$RUNNER_TEMP/last/build-info"
           same() { [ -f "$info" ] && grep -qx "$1=$2" "$info"; }
+          # only the files that make the image count: a change to the README or a workflow builds nothing
+          last_commit="$(sed -n 's/^recipe_commit=//p' "$info" 2>/dev/null || true)"
+          recipe_same=false
+          if [ -n "$last_commit" ] && git cat-file -e "$last_commit^{commit}" 2>/dev/null \
+             && git diff --quiet "$last_commit" HEAD -- Leap_immutable.kiwi config.sh disk.sh profiles; then
+            recipe_same=true
+          fi
+          echo "recipe_same=$recipe_same" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = schedule ] && same repomd_sha256 "$repomd" \
-             && same recipe_commit "$GITHUB_SHA" && same profiles "$profiles"; then
+             && [ "$recipe_same" = true ] && same profiles "$profiles"; then
             echo "Nothing changed since $last: no build."
             echo "build=false" >> "$GITHUB_OUTPUT"
           else
@@ -100,7 +110,7 @@ jobs:
           done < profiles
           sudo chown -R "$(id -u)" "$RUNNER_TEMP/release"
           info="$RUNNER_TEMP/last/build-info"
-          grep -qx "recipe_commit=$GITHUB_SHA" "$info" 2>/dev/null || changed=true
+          [ "${{ steps.check.outputs.recipe_same }}" = true ] || changed=true
           grep -qx "profiles=${{ steps.check.outputs.profiles }}" "$info" 2>/dev/null || changed=true
           {
             echo "repomd_sha256=${{ steps.check.outputs.repomd }}"
