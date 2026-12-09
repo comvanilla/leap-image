@@ -1,7 +1,7 @@
 # AGENTS.md — leap-image
 
-Public repository: the KIWI recipe of a minimal openSUSE Leap 16.1 Immutable VM image, built on the openSUSE Build
-Service.
+Public repository: the KIWI recipe of a minimal openSUSE Leap 16.1 Immutable VM image, built on GitHub Actions
+(`.github/workflows/build.yml`).
 
 - Changes only through pull requests; `main` is protected.
 - Nothing secret here (no registration codes, passwords, tokens or keys other than public ones).
