@@ -1178,7 +1178,7 @@
     <packages type="image">
         <package name="ignition"/>
         <package name="combustion &gt;= 1.2"/> <!-- New firstboot mechanism -->
-        <package name="openSUSE-repos"/> 
+        <package name="openSUSE-repos-Leap"/> <!-- by name: outside OBS the capability openSUSE-repos does not resolve --> 
 	<package name="jeos-firstboot"/>
     </packages>
 
@@ -1277,6 +1277,7 @@
     </packages>
     <packages type="bootstrap">
         <package name="filesystem"/>
+        <package name="ca-certificates-mozilla"/> <!-- the image root downloads packages over HTTPS -->
     </packages>
 
     <!-- bsc#1221936 -->
