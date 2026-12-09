@@ -93,7 +93,8 @@ fi
 #EOF
 
 systemctl enable NetworkManager
-systemctl enable ModemManager
+# ModemManager is not in this image (no modems in a virtual machine)
+if rpm -q ModemManager >/dev/null; then systemctl enable ModemManager; fi
 
 #======================================
 # Enable cloud-init

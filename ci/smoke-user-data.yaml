@@ -1,0 +1,11 @@
+#cloud-config
+# First boot of a freshly built image in a throwaway VM: report on the serial console, then power off.
+runcmd:
+  - - sh
+    - -c
+    - >-
+      echo "SMOKE selinux=$(getenforce) rpms=$(rpm -qa | wc -l) kernel=$(uname -r)
+      failed=[$(systemctl --failed --no-legend --plain | awk '{print $1}' | paste -sd, -)]
+      guest_agent=$(systemctl is-active qemu-guest-agent.service 2>/dev/null || true)
+      tu=$(command -v transactional-update >/dev/null && echo yes || echo no)" > /dev/ttyS0
+  - [systemctl, poweroff]
