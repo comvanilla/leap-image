@@ -120,7 +120,8 @@ jobs:
           bad=0
           for pkgs in "$RUNNER_TEMP"/release/*.packages; do
             flavor="$(basename "$pkgs" | sed -E 's/^leap-16\.1-([a-z]+)\..*/\1/')"
-            denied="$(cat denied.packages "$flavor.denied.packages" 2>/dev/null | sed -e 's/#.*//' -e '/^[[:space:]]*$/d')"
+            denied="$( { cat denied.packages; if [ -f "$flavor.denied.packages" ]; then cat "$flavor.denied.packages"; fi; } |
+              sed -e 's/#.*//' -e '/^[[:space:]]*$/d')"
             while read -r name; do
               while read -r pattern; do
                 # shellcheck disable=SC2053

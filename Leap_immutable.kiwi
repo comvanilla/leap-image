@@ -6,7 +6,7 @@
   and boot settings of the x86-qcow flavor, unchanged except the ignition kernel argument (no ignition here).
   Changed: the package patterns are replaced by the packages they require, minus what a virtual machine that only
   runs containers never uses: firmware and microcode for physical hardware, hardware tools, modem, Wi-Fi and
-  Bluetooth, firewalld, registration (suseconnect-ng), ignition, combustion, jeos-firstboot, kdump, TPM tools,
+  Bluetooth, firewalld, registration (suseconnect-ng, rollback-helper), ignition, combustion, jeos-firstboot, kdump, TPM tools,
   busybox, distrobox. Podman only in the edge flavor (RKE2 nodes bring their own containerd).
   Every package that leaves or enters is a pull request with its reason (AGENTS.md); denied.packages lists what
   must never come back, node.packages and edge.packages are the exact package lists of each flavor.
@@ -118,7 +118,8 @@
         <package name="systemd-presets-branding-MicroOS"/>
     </packages>
 
-    <!-- immutable system: what patterns-base-immutable_base requires, without kdump and TPM tools -->
+    <!-- immutable system: what patterns-base-immutable_base requires, without kdump, TPM tools and rollback-helper
+         (it only rolls back the registration of paid SUSE systems, and requires suseconnect-ng) -->
     <packages type="image">
         <package name="transactional-update"/>
         <package name="transactional-update-zypp-config"/>
@@ -127,7 +128,6 @@
         <package name="health-checker"/>
         <package name="health-checker-plugins-MicroOS"/>
         <package name="read-only-root-fs"/>
-        <package name="rollback-helper"/>
         <package name="microos-tools"/>
         <package name="btrfsmaintenance"/>
         <package name="dosfstools"/>
