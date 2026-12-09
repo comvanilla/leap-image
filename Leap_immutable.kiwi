@@ -175,6 +175,13 @@
         <package name="mokutil"/>
     </packages>
 
+    <!-- zypper adds CPU microcode when the build machine's CPU matches (modalias supplements); in a virtual machine
+         the hypervisor loads microcode, so it never enters the image -->
+    <packages type="image">
+        <ignore name="ucode-intel"/>
+        <ignore name="ucode-amd"/>
+    </packages>
+
     <packages type="image" profiles="edge">
         <package name="podman"/>
     </packages>
