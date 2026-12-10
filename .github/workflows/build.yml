@@ -20,7 +20,10 @@ concurrency:
 permissions:
   contents: read
 env:
+  # the Leap release, in one place: repository, build container, file and tag names
+  LEAP_VERSION: "16.1"
   LEAP_REPO: https://download.opensuse.org/distribution/leap/16.1/repo/oss
+  LEAP_CONTAINER: registry.opensuse.org/opensuse/leap:16.1
   GH_TOKEN: ${{ github.token }}
 jobs:
   build:
@@ -100,7 +103,7 @@ jobs:
           set -euo pipefail
           sudo mkdir -p /mnt/kiwi && sudo chmod 777 /mnt/kiwi
           sudo docker run --rm --privileged -v /dev:/dev -v "$PWD":/recipe:ro -v /mnt/kiwi:/work \
-            -e LEAP_REPO="$LEAP_REPO" registry.opensuse.org/opensuse/leap:16.1 bash -euo pipefail -c '
+            -e LEAP_REPO="$LEAP_REPO" "$LEAP_CONTAINER" bash -euo pipefail -c '
               zypper -n --gpg-auto-import-keys ref
               zypper -n in --no-recommends python3-kiwi kiwi-systemdeps-disk-images kiwi-systemdeps-core
               kiwi-ng --version
@@ -123,17 +126,17 @@ jobs:
         if: steps.check.outputs.build == 'true'
         run: |
           set -euo pipefail
-          tag="16.1.$(date -u +%Y%m%d%H%M)"
+          tag="$LEAP_VERSION.$(date -u +%Y%m%d%H%M)"
           mkdir -p "$RUNNER_TEMP/release"
           changed=false
           while read -r profile; do
             [ -n "$profile" ] || continue
             flavor="$(printf '%s' "${profile%-qcow}" | tr '[:upper:]' '[:lower:]')"
-            name="leap-16.1-$flavor.x86_64-$tag"
+            name="leap-$LEAP_VERSION-$flavor.x86_64-$tag"
             sudo mv /mnt/kiwi/out/"$profile"/*.qcow2 "$RUNNER_TEMP/release/$name.qcow2"
             sudo mv /mnt/kiwi/out/"$profile"/*.packages "$RUNNER_TEMP/release/$name.packages"
             now="$(cut -d'|' -f1,3,4,5 "$RUNNER_TEMP/release/$name.packages" | sort)"
-            prev="$(ls "$RUNNER_TEMP"/last/leap-16.1-"$flavor".x86_64-*.packages 2>/dev/null | head -1 || true)"
+            prev="$(ls "$RUNNER_TEMP"/last/leap-"$LEAP_VERSION"-"$flavor".x86_64-*.packages 2>/dev/null | head -1 || true)"
             if [ -z "$prev" ] || [ "$now" != "$(cut -d'|' -f1,3,4,5 "$prev" | sort)" ]; then
               echo "$flavor: packages changed"; changed=true
             else
@@ -148,6 +151,7 @@ jobs:
             echo "repomd_sha256=${{ steps.state.outputs.repomd }}"
             echo "recipe_commit=$GITHUB_SHA"
             echo "profiles=${{ steps.check.outputs.profiles }}"
+            echo "container=$(sudo docker image inspect --format '{{index .RepoDigests 0}}' "$LEAP_CONTAINER")"
             echo "built=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } > "$RUNNER_TEMP/release/build-info"
           (cd "$RUNNER_TEMP/release" && sha256sum -- *.qcow2 *.packages build-info > SHA256SUMS)
@@ -161,7 +165,7 @@ jobs:
           set -euo pipefail
           bad=0
           for pkgs in "$RUNNER_TEMP"/release/*.packages; do
-            flavor="$(basename "$pkgs" | sed -E 's/^leap-16\.1-([a-z]+)\..*/\1/')"
+            flavor="$(basename "$pkgs" | sed -E 's/^leap-[0-9.]+-([a-z]+)\..*/\1/')"
             denied="$( { cat denied.packages; if [ -f "$flavor.denied.packages" ]; then cat "$flavor.denied.packages"; fi; } |
               sed -e 's/#.*//' -e '/^[[:space:]]*$/d')"
             while read -r name; do
@@ -203,9 +207,13 @@ jobs:
           set -euo pipefail
           tag="${{ steps.compare.outputs.tag }}"
           gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" \
-            --notes "Built from $GITHUB_SHA. Leap 16.1 repository index sha256 ${{ steps.state.outputs.repomd }}." \
+            --notes "Built from $GITHUB_SHA. Leap $LEAP_VERSION repository index sha256 ${{ steps.state.outputs.repomd }}." \
             "$RUNNER_TEMP"/release/*
-          gh release list --limit 200 --exclude-drafts --json tagName -q '.[].tagName' | tail -n +21 |
+          # beyond the 20 newest, only releases older than 90 days go: a pin that lags (pull requests not merged) keeps
+          # its release for three months at least
+          cutoff="$(date -u -d '90 days ago' +%Y-%m-%dT%H:%M:%SZ)"
+          gh release list --limit 200 --exclude-drafts --json tagName,createdAt \
+            -q ".[20:][] | select(.createdAt < \"$cutoff\") | .tagName" |
             while read -r old; do gh release delete "$old" --yes --cleanup-tag; done
 
       - name: Remember that this state was built

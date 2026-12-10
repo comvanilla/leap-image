@@ -1,6 +1,8 @@
 #cloud-config
 # First boot of a freshly built image in a throwaway VM: report on the serial console, then power off.
 runcmd:
+  # the agent starts when its virtio-serial port appears; give it a few seconds
+  - [sh, -c, 'for i in $(seq 30); do systemctl is-active -q qemu-guest-agent.service && break; sleep 1; done']
   - - sh
     - -c
     - >-
