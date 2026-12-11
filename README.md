@@ -10,22 +10,25 @@ itself with `transactional-update`.
 - `UPSTREAM`: the official recipe and the commit this one derives from.
 - `Leap_immutable.kiwi`, `config.sh`, `disk.sh`: the KIWI recipe.
 - `_multibuild`: the image flavors (for the openSUSE Build Service); `profiles`: the flavors this repository builds.
-- `node.packages`, `edge.packages`: the exact package names of each flavor; `denied.packages` and
-  `node.denied.packages`: packages that must never be in an image (the build refuses them).
+- `node.packages`, `edge.packages`, `docker.packages`: the exact package names of each flavor; `denied.packages`,
+  `node.denied.packages` and `docker.denied.packages`: packages that must never be in an image (the build refuses them).
 
 ## Flavors
 
 - `node`: Kubernetes (RKE2) node; no container engine, RKE2 brings its own containerd.
 - `edge`: host that runs containers with Podman.
+- `docker`: host that runs containers with Docker Engine and Compose v2 (`docker compose`); the engine starts at
+  boot. Also `zram-generator`, for compressed swap in RAM (not configured by the image). No Podman.
 
-Both keep `kernel-default`, cloud-init, qemu-guest-agent, SELinux enforcing, transactional-update, rebootmgr,
+All keep `kernel-default`, cloud-init, qemu-guest-agent, SELinux enforcing, transactional-update, rebootmgr,
 NetworkManager and iptables. Left out: firmware and microcode for physical hardware, hardware tools, modem, Wi-Fi
 and Bluetooth tools (except `wpa_supplicant`, which NetworkManager requires), firewalld, registration, ignition,
 combustion, jeos-firstboot, kdump, TPM tools, busybox. `python313-maturin` stays: `python313-rpds-py`, a cloud-init
 dependency, requires it. `vim-small` and `less` stay for work on the console.
 
 Before a release is published, each image boots once in a throwaway KVM guest (`ci/smoke.sh`): SELinux enforcing,
-no failed systemd unit, transactional-update present.
+no failed systemd unit, transactional-update present, the guest agent running; for `docker`, the engine running
+and Compose v2.
 - `.github/workflows/build.yml`: builds and publishes the images.
 
 ## How the image is built and published
