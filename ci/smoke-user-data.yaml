@@ -3,11 +3,15 @@
 runcmd:
   # the agent starts when its virtio-serial port appears; give it a few seconds
   - [sh, -c, 'for i in $(seq 30); do systemctl is-active -q qemu-guest-agent.service && break; sleep 1; done']
+  # the docker flavor: the engine starts at boot; give it a few seconds too
+  - [sh, -c, 'if [ -e /usr/lib/systemd/system/docker.service ]; then for i in $(seq 60); do systemctl is-active -q docker.service && break; sleep 1; done; fi']
   - - sh
     - -c
     - >-
       echo "SMOKE selinux=$(getenforce) rpms=$(rpm -qa | wc -l) kernel=$(uname -r)
       failed=[$(systemctl --failed --no-legend --plain | awk '{print $1}' | paste -sd, -)]
       guest_agent=$(systemctl is-active qemu-guest-agent.service 2>/dev/null || true)
-      tu=$(command -v transactional-update >/dev/null && echo yes || echo no)" > /dev/ttyS0
+      tu=$(command -v transactional-update >/dev/null && echo yes || echo no)
+      docker=$(systemctl is-active docker.service 2>/dev/null || true)
+      compose=$(docker compose version --short 2>/dev/null || echo none)" > /dev/ttyS0
   - [systemctl, poweroff]
