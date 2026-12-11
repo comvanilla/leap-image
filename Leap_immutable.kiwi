@@ -192,4 +192,12 @@
     <packages type="image" profiles="edge">
         <package name="podman"/>
     </packages>
+
+    <!-- Docker Engine and Compose v2 (CLI plugin); zram-generator for compressed swap in RAM, configured by whoever
+         runs the VM. No Podman in this flavor -->
+    <packages type="image" profiles="docker">
+        <package name="docker"/>
+        <package name="docker-compose"/>
+        <package name="zram-generator"/>
+    </packages>
 </image>
