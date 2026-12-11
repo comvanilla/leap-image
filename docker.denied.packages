@@ -1,0 +1,4 @@
+# Packages that must never be in the docker flavor, on top of denied.packages: Docker is the only container engine.
+podman
+netavark
+aardvark-dns
