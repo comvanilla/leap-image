@@ -1,5 +1,6 @@
 <multibuild>
-        <!-- The two slim x86_64 qcow2 flavors of this recipe. -->
+        <!-- The slim x86_64 qcow2 flavors of this recipe. -->
         <flavor>node-qcow</flavor>
         <flavor>edge-qcow</flavor>
+        <flavor>docker-qcow</flavor>
 </multibuild>

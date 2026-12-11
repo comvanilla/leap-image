@@ -139,6 +139,13 @@ if [ -e /usr/lib/systemd/system/kubelet.service ]; then
 	suseInsertService kubelet
 fi
 
+#======================================
+# Enable the Docker engine if installed (docker flavor)
+#--------------------------------------
+if [ -e /usr/lib/systemd/system/docker.service ]; then
+	systemctl enable docker.service
+fi
+
 #=====================================
 # Configure snapper
 #-------------------------------------

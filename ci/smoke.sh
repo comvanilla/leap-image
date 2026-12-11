@@ -1,7 +1,8 @@
 #!/bin/bash
 # smoke.sh <image.qcow2>: boots the image once in a throwaway KVM guest (UEFI, cloud-init NoCloud seed) and checks
 # that it reaches cloud-init, runs SELinux enforcing, has no failed systemd unit and starts the QEMU guest agent
-# (the virtio-serial channel Proxmox gives a VM with agent=1). Needs qemu-system-x86, ovmf,
+# (the virtio-serial channel Proxmox gives a VM with agent=1); the docker flavor also runs the Docker engine and has
+# Compose v2. Needs qemu-system-x86, ovmf,
 # cloud-image-utils and access to /dev/kvm.
 set -euo pipefail
 image="$1"
@@ -23,7 +24,8 @@ timeout 900 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 2 -m 2048
 line="$(tr -d '\r' < "$work/console.log" | grep -a -o 'SMOKE selinux=.*' | tail -1 || true)"
 echo "$(basename "$image"): ${line:-no SMOKE line}"
 if [ -z "$line" ] || ! grep -q 'selinux=Enforcing' <<<"$line" || ! grep -q 'failed=\[\]' <<<"$line" \
-   || ! grep -q 'tu=yes' <<<"$line" || ! grep -q 'guest_agent=active' <<<"$line"; then
+   || ! grep -q 'tu=yes' <<<"$line" || ! grep -q 'guest_agent=active' <<<"$line" \
+   || { [[ "$(basename "$image")" == *-docker.* ]] && { ! grep -q 'docker=active' <<<"$line" || ! grep -q 'compose=2\.' <<<"$line"; }; }; then
   echo "--- last 80 lines of the serial console ---"
   tr -d '\r' < "$work/console.log" | tail -80
   exit 1

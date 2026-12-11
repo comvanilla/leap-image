@@ -24,12 +24,17 @@
         </profile>
         <profile name="node" description="Packages of a Kubernetes (RKE2) node: no container engine"/>
         <profile name="edge" description="Packages of a host that runs containers with Podman"/>
+        <profile name="docker" description="Packages of a host that runs containers with Docker Engine and Compose"/>
         <profile name="node-qcow" description="Kubernetes node, qcow2 for x86_64 KVM guests" arch="x86_64">
             <requires profile="node"/>
             <requires profile="x86-qcow"/>
         </profile>
         <profile name="edge-qcow" description="Podman host, qcow2 for x86_64 KVM guests" arch="x86_64">
             <requires profile="edge"/>
+            <requires profile="x86-qcow"/>
+        </profile>
+        <profile name="docker-qcow" description="Docker host, qcow2 for x86_64 KVM guests" arch="x86_64">
+            <requires profile="docker"/>
             <requires profile="x86-qcow"/>
         </profile>
     </profiles>
